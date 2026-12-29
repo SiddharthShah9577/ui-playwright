@@ -1,0 +1,8 @@
+{
+  "baseURL": "https://courses.ultimateqa.com",
+  "headless": false,
+  "workers": 1,
+  "login": {
+    "path": "/users/sign_in"
+  }
+}

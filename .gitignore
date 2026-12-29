@@ -1,0 +1,9 @@
+node_modules/
+playwright-report/
+test-results/
+config/credentials.json
+logs/
+Logs/
+*.log
+*.logs
+*.html

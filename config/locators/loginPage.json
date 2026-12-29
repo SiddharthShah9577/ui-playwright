@@ -1,0 +1,17 @@
+{
+  "emailInput": {
+    "locatorName": "Email input",
+    "locatorType": "css",
+    "locatorDetails": "input[type=\"email\"]"
+  },
+  "passwordInput": {
+    "locatorName": "Password input",
+    "locatorType": "css",
+    "locatorDetails": "input[type=\"password\"]"
+  },
+  "submitButton": {
+    "locatorName": "Sign in button",
+    "locatorType": "css",
+    "locatorDetails": "button[type=\"submit\"]"
+  }
+}
