@@ -18,7 +18,10 @@ export class LoginPage extends BasePage {
   constructor(page: Page) {
     super(page);
     const config = getEnvironmentConfig();
-    const login = config.login;
+    const { login } = config;
+    if (!login) {
+      throw new Error('The login page needs "login.path" in config/environment.json.');
+    }
     this.path = login.path;
     this.url = new URL(login.path, config.baseURL).toString();
     const locators = getPageLocators('loginPage');

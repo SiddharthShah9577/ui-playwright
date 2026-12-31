@@ -10,6 +10,7 @@
   "exports": {
     "./fixtures": "./dist/fixtures.js",
     "./config": "./dist/config.js",
+    "./playwright-config": "./dist/playwright-config.js",
     "./pages/*": "./dist/pages/*.js",
     "./utils/*": "./dist/utils/*.js"
   },

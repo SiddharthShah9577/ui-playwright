@@ -1,0 +1,36 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  framework:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TEST_HEADLESS: 'true'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - name: Framework tests
+        run: npx playwright test tests/framework
+      - name: Install the framework in a separate project and test it there
+        run: |
+          cp -r sample-project "$RUNNER_TEMP/sample-project"
+          npm pack --pack-destination "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/sample-project"
+          npm install --no-save "$RUNNER_TEMP"/playwright-central-framework-*.tgz
+          npx tsc --noEmit
+          npx playwright test
