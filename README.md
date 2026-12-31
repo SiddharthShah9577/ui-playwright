@@ -12,6 +12,33 @@ Copy-Item config\credentials.example.json config\credentials.json
 
 The framework is configured for UltimateQA's `https://courses.ultimateqa.com` sign-in page at `/users/sign_in`. To target another app, update `baseURL` and `login.path` in `config/environment.json`. Page locators live in separate files under `config/locators/`, named for each page (for example, `loginPage.json`). Each entry has a locator key plus `locatorName`, `locatorType`, and `locatorDetails`. Supported types are `css`, `xpath`, `text`, `label`, `placeholder`, `testId`, `role`, `altText`, and `title`. For `role`, put the role (such as `button`) in `locatorDetails` and, optionally, its visible label in `accessibleName`. Set `"headless": true` to run without a visible browser window or `"headless": false` to watch tests run. Set `workers` to a positive integer to control parallel test workers (currently `1`). Copy `config/credentials.example.json` to the ignored `config/credentials.json` and enter a test account; do not commit real credentials.
 
+### Environments and CI
+
+To run the same tests against several environments, add them under `environments` in `config/environment.json`. Each one overrides only the settings it lists:
+
+```json
+{
+  "baseURL": "https://dev.example.com",
+  "environments": {
+    "staging": { "baseURL": "https://staging.example.com", "workers": 4 }
+  }
+}
+```
+
+`config/credentials.json` accepts the same `environments` object, with a `username` and `password` for each. An environment without its own account uses the top-level one.
+
+| Variable | Effect |
+|---|---|
+| `TEST_ENV` | Selects an environment, such as `staging`. An unknown name stops the run. |
+| `TEST_BASE_URL`, `TEST_HEADLESS`, `TEST_WORKERS` | Override that single setting. |
+| `TEST_USERNAME`, `TEST_PASSWORD` | Replace `config/credentials.json`, for example with CI secrets. Set both. |
+
+```powershell
+$env:TEST_ENV = 'staging'; npm test
+```
+
+`login.path` is needed only by projects that use the `loginPage` fixture.
+
 ## Run
 
 ```powershell
@@ -38,7 +65,7 @@ Entries are timestamped `[INFO]`, `[WARN]`, or `[ERROR]`, and also name the work
 2026-12-31T09:00:00.000Z [INFO] [worker=0] [browser=chromium] [test=Application login > user can sign in] STEP PASS: Click Sign in button
 ```
 
-Every `loggedStep` also appears as a named step in the Allure report. Step starts/passes and test lifecycle use INFO; retries, skipped tests, and browser console warnings use WARN; failed steps, failed tests, uncaught browser errors, and browser console errors use ERROR. Values loaded from `config/credentials.json` and values passed to `fill()` are redacted from the log. Call `registerSecret(value)` from `src/utils/logger.ts` to redact any other secret.
+Every `loggedStep` also appears as a named step in the Allure report, and a failed one points to the line in your test or page object. Step starts/passes and test lifecycle use INFO; retries, skipped tests, and browser console warnings use WARN; failed steps, failed tests, uncaught browser errors, and browser console errors use ERROR. Values loaded from `config/credentials.json` and values passed to `fill()` are redacted from the log. Call `registerSecret(value)` from `src/utils/logger.ts` to redact any other secret.
 
 The Allure report shows the value of every normal `fill()`, so enter credentials with `fillSecret(locator, value)` from `src/utils/fill-secret.ts`, as `LoginPage` does. After each test, the framework clears those fields so failure snapshots don't contain the values either. Screenshots and videos can still show a username. Traces also record typed values: add `test.use({ trace: 'off' })` at the top of any spec file that signs in, as `tests/login.spec.ts` does.
 
@@ -94,7 +121,7 @@ test('sign-in form accepts input', async ({ ui }) => {
 
 These methods use Playwright's auto-waiting behavior rather than fixed sleeps, except `isVisible`, which checks immediately. For an element inside an iframe, pass `ui.frameLocator('iframe').locator('input')`.
 
-The `api` fixture wraps Playwright's API request context with logged `get`, `post`, `put`, `patch`, and `delete` methods. Use it to arrange or clean up test data through your application's supported API.
+The `api` fixture wraps Playwright's API request context with logged `get`, `post`, `put`, `patch`, and `delete` methods. Use it to arrange or clean up test data through your application's supported API. The log shows each request's address and response status, without the query, which can hold secrets. A test that uses only `api` starts no browser.
 
 For accessibility checks, use the included `@axe-core/playwright` audit utility:
 
@@ -103,6 +130,8 @@ import { expectNoAccessibilityViolations } from '../src/utils/accessibility-audi
 
 await expectNoAccessibilityViolations(page);
 ```
+
+Its error lists the elements that break each rule.
 
 Page objects can extend `BasePage` to read typed JSON test data from `test-data/`:
 
@@ -144,8 +173,19 @@ import { BasePage } from 'playwright-central-framework/pages/common/base-page';
 import { loggedStep } from 'playwright-central-framework/utils/logger';
 ```
 
+Extend the shared Playwright configuration in the project's `playwright.config.ts`, passing only what differs:
+
+```ts
+import { createPlaywrightConfig } from 'playwright-central-framework/playwright-config';
+
+export default createPlaywrightConfig({ timeout: 60_000, use: { video: 'off' } });
+```
+
+`use` is merged with the shared settings, while `projects` and `reporter` replace them. The Allure reporter is added when the project has `allure-playwright` installed.
+
 - npm builds `dist` during the installation, because Playwright does not compile TypeScript inside `node_modules`.
 - `config/`, `test-data/` and `Logs/` are read from the project that runs the tests, so every application keeps its own.
 - `npx allure-report [folder]` builds and opens that project's report.
+- GitHub runs the type check, the framework tests and `sample-project`, which installs the framework as another project would, on every pull request, on `main` and on version tags.
 - To release a change: raise `version` in `package.json`, commit, then push a tag with the same number, such as `v1.2.0`. A project gets it when its `package.json` names the new tag.
 - While this repository is private, everybody who installs it needs read access to it on GitHub.

@@ -38,8 +38,12 @@ export async function captureTestArtifacts(
   }
 
   if (options.attachLog !== false) {
-    await tryCapture('test log', () =>
-      testInfo.attach('playwright-log', { path: getLogFilePath(), contentType: 'text/plain' }),
-    );
+    await attachTestLog(testInfo);
   }
+}
+
+export async function attachTestLog(testInfo: TestInfo): Promise<void> {
+  await tryCapture('test log', () =>
+    testInfo.attach('playwright-log', { path: getLogFilePath(), contentType: 'text/plain' }),
+  );
 }

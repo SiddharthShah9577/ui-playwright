@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { appendFileSync, mkdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { test, type TestInfo } from '@playwright/test';
 
 type LogLevel = 'INFO' | 'WARN' | 'ERROR';
@@ -138,13 +138,46 @@ export function error(message: string): void {
   writeLog('ERROR', message);
 }
 
+/** This framework's own code: `src` in this repository, `dist` once installed in another project. */
+const FRAMEWORK_DIRECTORY = resolve(__dirname, '..') + sep;
+const STACK_DEPTH = 50;
+
+/** The stack lines that belong to the test or its page objects, not to this framework or an installed package. */
+function getCallerFrames(stack: string): string[] {
+  return stack
+    .split('\n')
+    .filter((line) => /^\s+at /.test(line) && !/node_modules|\(?node:/.test(line) && !line.includes(FRAMEWORK_DIRECTORY));
+}
+
+function captureCallerFrames(): string[] {
+  const originalLimit = Error.stackTraceLimit;
+  Error.stackTraceLimit = STACK_DEPTH;
+  const { stack } = new Error();
+  Error.stackTraceLimit = originalLimit;
+  return getCallerFrames(stack ?? '');
+}
+
+/** Makes reports point to the line in the test, because Playwright errors raised in here only name framework code. */
+function pointToCaller(cause: Error, callerFrames: string[]): void {
+  const ownFrames = getCallerFrames(cause.stack ?? '');
+  const frames = ownFrames.length > 0 ? ownFrames : callerFrames;
+  if (frames.length > 0) {
+    cause.stack = [`${cause.name}: ${cause.message}`, ...frames].join('\n');
+  }
+}
+
 /** Runs the action as a named step in both the log file and the HTML report. */
 export async function loggedStep<T>(description: string, action: () => T | Promise<T>): Promise<T> {
-  const run = () => runLogged(description, action);
+  const callerFrames = captureCallerFrames();
+  const run = () => runLogged(description, action, callerFrames);
   return currentTest() ? test.step(redact(description), run) : run();
 }
 
-async function runLogged<T>(description: string, action: () => T | Promise<T>): Promise<T> {
+async function runLogged<T>(
+  description: string,
+  action: () => T | Promise<T>,
+  callerFrames: string[],
+): Promise<T> {
   info(`STEP START: ${description}`);
   try {
     const result = await action();
@@ -156,6 +189,7 @@ async function runLogged<T>(description: string, action: () => T | Promise<T>): 
       const { message, stack } = cause;
       cause.message = redact(message);
       cause.stack = stack && redact(stack);
+      pointToCaller(cause, callerFrames);
     }
     const details = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
     error(`STEP FAIL: ${description} | ${details}`);

@@ -1,0 +1,10 @@
+{
+  "name": "sample-project",
+  "private": true,
+  "description": "A minimal project that installs the framework. The GitHub checks run it outside this repository.",
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2"
+  }
+}
