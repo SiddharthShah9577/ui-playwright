@@ -1,6 +1,9 @@
 import { expect, test } from '../src/fixtures';
 import { loggedStep } from '../src/utils/logger';
 
+// Traces record typed values, so keep them off wherever real credentials are entered.
+test.use({ trace: 'off' });
+
 test.describe('Application login', () => {
   test.beforeEach(async ({ loginPage }) => {
     await loginPage.goto();

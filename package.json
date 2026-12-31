@@ -1,19 +1,44 @@
 {
   "name": "playwright-central-framework",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "description": "Reusable Playwright pages, actions, fixtures, logging and Allure report.",
   "private": true,
+  "files": [
+    "dist",
+    "scripts"
+  ],
+  "exports": {
+    "./fixtures": "./dist/fixtures.js",
+    "./config": "./dist/config.js",
+    "./pages/*": "./dist/pages/*.js",
+    "./utils/*": "./dist/utils/*.js"
+  },
+  "bin": {
+    "allure-report": "scripts/allure-report.mjs"
+  },
   "scripts": {
     "test": "playwright test",
     "test:ui": "playwright test tests",
     "test:headed": "playwright test --headed",
-    "report": "playwright show-report",
-    "typecheck": "tsc --noEmit"
+    "report": "node scripts/allure-report.mjs",
+    "typecheck": "tsc --noEmit",
+    "prepare": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@axe-core/playwright": "4.14.1"
+  },
+  "peerDependencies": {
+    "@playwright/test": "^1.66.1"
   },
   "devDependencies": {
-    "@axe-core/playwright": "latest",
-    "@playwright/test": "latest",
-    "@types/node": "latest",
-    "playwright": "latest",
-    "typescript": "latest"
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "allure": "3.34.1",
+    "allure-playwright": "3.17.0",
+    "playwright": "1.66.1",
+    "typescript": "7.1.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

@@ -1,7 +1,11 @@
 node_modules/
+dist/
 playwright-report/
+allure-results/
+allure-report/
 test-results/
 config/credentials.json
+config/tms.json
 logs/
 Logs/
 *.log

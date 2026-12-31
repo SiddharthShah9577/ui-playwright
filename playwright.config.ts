@@ -11,7 +11,7 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   workers: environment.workers,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [['list'], ['allure-playwright', { resultsDir: 'allure-results' }]],
   outputDir: './test-results',
   use: {
     baseURL: environment.baseURL,

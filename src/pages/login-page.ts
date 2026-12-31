@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { getCredentials, getEnvironmentConfig, getPageLocators } from '../config';
+import { fillSecret } from '../utils/fill-secret';
 import { loggedStep } from '../utils/logger';
 import { BasePage } from './common/base-page';
 import { createConfiguredLocator } from './common/locator-factory';
@@ -45,8 +46,8 @@ export class LoginPage extends BasePage {
 
   async signIn(): Promise<void> {
     const { username, password } = await loggedStep('Load configured sign-in credentials', getCredentials);
-    await loggedStep(`Fill ${this.emailLocatorName}`, () => this.emailInput.fill(username));
-    await loggedStep(`Fill ${this.passwordLocatorName}`, () => this.passwordInput.fill(password));
+    await loggedStep(`Fill ${this.emailLocatorName}`, () => fillSecret(this.emailInput, username));
+    await loggedStep(`Fill ${this.passwordLocatorName}`, () => fillSecret(this.passwordInput, password));
     await loggedStep(`Click ${this.submitLocatorName}`, () => this.submitButton.click());
   }
 }

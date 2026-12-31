@@ -1,26 +1,35 @@
 import { expect, type Locator, type Page, type Response } from '@playwright/test';
 import { loggedStep } from '../../utils/logger';
+import { getConfiguredLocator } from './locator-factory';
+
+/** A selector string, or any Playwright locator, including those from `element()`. */
+export type Target = string | Locator;
 
 export class PageActions {
-  constructor(private readonly page: Page) {}
+  constructor(protected readonly page: Page) {}
 
   async navigate(path: string): Promise<Response | null> {
     return loggedStep(`Navigate to ${path}`, () => this.page.goto(path));
   }
 
-  locator(selector: string): Locator {
-    return this.page.locator(selector);
+  locator(target: Target): Locator {
+    return typeof target === 'string' ? this.page.locator(target) : target;
   }
 
-  async click(selector: string): Promise<void> {
-    await loggedStep(`Click ${selector}`, () => this.locator(selector).click());
+  /** Gets a locator from config/locators/<pageName>.json. */
+  element(pageName: string, key: string): Locator {
+    return getConfiguredLocator(this.page, pageName, key);
   }
 
-  async fill(selector: string, value: string): Promise<void> {
-    await loggedStep(`Fill ${selector}`, () => this.locator(selector).fill(value));
+  async click(target: Target, options?: Parameters<Locator['click']>[0]): Promise<void> {
+    await loggedStep(`Click ${target}`, () => this.locator(target).click(options));
   }
 
-  async expectVisible(selector: string): Promise<void> {
-    await loggedStep(`Expect ${selector} to be visible`, () => expect(this.locator(selector)).toBeVisible());
+  async fill(target: Target, value: string): Promise<void> {
+    await loggedStep(`Fill ${target}`, () => this.locator(target).fill(value));
+  }
+
+  async expectVisible(target: Target): Promise<void> {
+    await loggedStep(`Expect ${target} to be visible`, () => expect(this.locator(target)).toBeVisible());
   }
 }

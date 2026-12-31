@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { registerSecret } from './utils/logger';
 
 export interface EnvironmentConfig {
   baseURL: string;
@@ -12,12 +13,26 @@ export interface LoginConfig {
   path: string;
 }
 
-export type LocatorType = 'css' | 'xpath' | 'text' | 'label' | 'placeholder' | 'testId';
+const LOCATOR_TYPES = [
+  'css',
+  'xpath',
+  'text',
+  'label',
+  'placeholder',
+  'testId',
+  'role',
+  'altText',
+  'title',
+] as const;
+
+export type LocatorType = (typeof LOCATOR_TYPES)[number];
 
 export interface LocatorDefinition {
   locatorName: string;
   locatorType: LocatorType;
   locatorDetails: string;
+  /** Only for the "role" type: the element's accessible name, such as a button's label. */
+  accessibleName?: string;
 }
 
 export type PageLocatorConfig = Record<string, LocatorDefinition>;
@@ -37,17 +52,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isLocatorType(value: unknown): value is LocatorType {
-  return (
-    value === 'css' ||
-    value === 'xpath' ||
-    value === 'text' ||
-    value === 'label' ||
-    value === 'placeholder' ||
-    value === 'testId'
-  );
+  return LOCATOR_TYPES.some((type) => type === value);
 }
 
-function parsePageLocators(value: unknown, pageName: string): PageLocatorConfig {
+export function parsePageLocators(value: unknown, pageName: string): PageLocatorConfig {
   if (!isRecord(value)) {
     throw new Error(`config/locators/${pageName}.json must contain an object of locator definitions.`);
   }
@@ -67,10 +75,16 @@ function parsePageLocators(value: unknown, pageName: string): PageLocatorConfig 
       );
     }
 
+    const { accessibleName } = locator;
+    if (accessibleName !== undefined && (typeof accessibleName !== 'string' || locator.locatorType !== 'role')) {
+      throw new Error(`Locator "${pageName}.${key}" can only use a string accessibleName with the "role" type.`);
+    }
+
     pageLocators[key] = {
       locatorName: locator.locatorName,
       locatorType: locator.locatorType,
       locatorDetails: locator.locatorDetails,
+      accessibleName,
     };
   }
 
@@ -147,5 +161,7 @@ export function getCredentials(): Credentials {
     throw new Error('config/credentials.json must contain non-empty "username" and "password" strings.');
   }
 
+  registerSecret(value.username);
+  registerSecret(value.password);
   return { username: value.username, password: value.password };
 }
